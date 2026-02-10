@@ -100,7 +100,7 @@ def parse_gpx(input_file: Path | TextIO | gpxpy.gpx.GPX) -> pl.DataFrame:
 
     enhanced_df = instantaneous_speed(base_df)
     # Deduplicate by time, keeping last point
-    enhanced_df = enhanced_df.unique("time", keep="last")
+    enhanced_df = enhanced_df.unique("time", keep="last").sort("time")
     return enhanced_df
 
 

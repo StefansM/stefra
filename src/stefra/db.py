@@ -717,50 +717,48 @@ def find_similar_pairs(
     buffer_deg: float = 0.0005,
     threshold: float = 0.8,
 ) -> list[tuple[int, int, float]]:
-    """Find similar activity pairs using batch corridor overlap.
+    """Find similar activity pairs using ST_DumpPoints corridor overlap.
 
-    Uses a fast point-in-corridor approach:
-    1. Coarse filter: start/end points within radius (geography, meters)
-    2. Fine filter: fraction of simplified track points within buffer_deg of the
-       other track (geometry, degrees). ~0.0005° ≈ 55m at London latitude.
+    1. Coarse filter: start/end points within radius (geography, meters).
+    2. Fine filter: dump all points from each simplified track, check what
+       fraction fall within buffer_deg of the other track (geometry).
+       Uses LEAST of both directions for symmetric overlap.
+    3. Return pairs where symmetric overlap >= threshold.
 
-    Returns list of (id_a, id_b, overlap) tuples where overlap >= threshold.
+    Returns list of (id_a, id_b, overlap) tuples.
     """
     cur = conn.execute(
         """
-        WITH endpoints AS (
-            SELECT
-                id,
-                ST_StartPoint(track) AS start_pt,
-                ST_EndPoint(track) AS end_pt
+        WITH ep AS (
+            SELECT id,
+                   ST_StartPoint(track) AS sp,
+                   ST_EndPoint(track) AS ep,
+                   track_simplified AS ts
             FROM activities
-            WHERE track IS NOT NULL
+            WHERE track_simplified IS NOT NULL
         ),
         pairs AS (
-            SELECT a.id AS id_a, b.id AS id_b
-            FROM endpoints a
-            JOIN endpoints b ON a.id < b.id
-            WHERE ST_DWithin(a.start_pt::geography, b.start_pt::geography, %s)
-              AND ST_DWithin(a.end_pt::geography, b.end_pt::geography, %s)
+            SELECT a.id AS id_a, b.id AS id_b, a.ts AS ts_a, b.ts AS ts_b
+            FROM ep a
+            JOIN ep b ON a.id < b.id
+            WHERE ST_DWithin(a.sp::geography, b.sp::geography, %s)
+              AND ST_DWithin(a.ep::geography, b.ep::geography, %s)
         ),
         scored AS (
-            SELECT
-                p.id_a, p.id_b,
+            SELECT id_a, id_b,
                 LEAST(
+                    -- fraction of B's points within buffer of A's track
                     (SELECT COUNT(*)::float
-                     FROM (SELECT (ST_DumpPoints(b.track_simplified)).geom AS pt) pts
-                     WHERE ST_DWithin(pts.pt, a.track_simplified, %s))
-                    / NULLIF(ST_NPoints(b.track_simplified), 0),
+                     FROM (SELECT (ST_DumpPoints(ts_b)).geom AS pt) pts
+                     WHERE ST_DWithin(pt, ts_a, %s)
+                    ) / NULLIF(ST_NPoints(ts_b), 0)::float,
+                    -- fraction of A's points within buffer of B's track
                     (SELECT COUNT(*)::float
-                     FROM (SELECT (ST_DumpPoints(a.track_simplified)).geom AS pt) pts
-                     WHERE ST_DWithin(pts.pt, b.track_simplified, %s))
-                    / NULLIF(ST_NPoints(a.track_simplified), 0)
+                     FROM (SELECT (ST_DumpPoints(ts_a)).geom AS pt) pts
+                     WHERE ST_DWithin(pt, ts_b, %s)
+                    ) / NULLIF(ST_NPoints(ts_a), 0)::float
                 ) AS overlap
-            FROM pairs p
-            JOIN activities a ON p.id_a = a.id
-            JOIN activities b ON p.id_b = b.id
-            WHERE a.track_simplified IS NOT NULL
-              AND b.track_simplified IS NOT NULL
+            FROM pairs
         )
         SELECT id_a, id_b, overlap
         FROM scored
