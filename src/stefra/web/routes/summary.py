@@ -11,6 +11,28 @@ from stefra.web.app import get_conn, templates
 router = APIRouter()
 
 
+@router.get("/summary")
+def summary_range(
+    request: Request,
+    after: str | None = None,
+    before: str | None = None,
+):
+    with get_conn() as conn:
+        data = summary_service.get_range_summary(conn, after=after, before=before)
+    today = dt.date.today()
+    twelve_months_ago = (today - dt.timedelta(days=365)).isoformat()
+    return templates.TemplateResponse(
+        "summary/summary.html",
+        {
+            "request": request,
+            "active_nav": "summary",
+            "current_year": today.year,
+            "twelve_months_ago": twelve_months_ago,
+            **data,
+        },
+    )
+
+
 @router.get("/summary/year")
 @router.get("/summary/year/{year}")
 def year_summary(request: Request, year: int | None = None):

@@ -55,6 +55,7 @@
     const startLon = {{ segment.start_lon }};
     const endLat = {{ segment.end_lat }};
     const endLon = {{ segment.end_lon }};
+    const tracksData = {{ tracks_geojson | safe }};
 
     const map = L.map('map');
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -62,14 +63,30 @@
         maxZoom: 19
     }).addTo(map);
 
-    L.marker([startLat, startLon]).addTo(map).bindPopup('Start');
-    L.marker([endLat, endLon]).addTo(map).bindPopup('End');
-    L.polyline([[startLat, startLon], [endLat, endLon]], {
-        color: '#fc4c02', weight: 3, dashArray: '10, 10'
+    // Render ride tracks
+    const colors = ['#3b82f6', '#22c55e', '#eab308', '#a855f7', '#ec4899', '#06b6d4', '#f97316', '#64748b'];
+    const trackLayer = L.geoJSON(tracksData, {
+        style: function(feature) {
+            const idx = tracksData.features.indexOf(feature);
+            return { color: colors[idx % colors.length], weight: 2.5, opacity: 0.6 };
+        },
+        onEachFeature: function(feature, layer) {
+            if (feature.properties && feature.properties.name) {
+                layer.bindPopup(feature.properties.name);
+            }
+        }
     }).addTo(map);
 
-    const bounds = L.latLngBounds([[startLat, startLon], [endLat, endLon]]);
-    map.fitBounds(bounds, { padding: [50, 50], maxZoom: 15 });
+    // Start/end markers on top
+    L.marker([startLat, startLon]).addTo(map).bindPopup('Start');
+    L.marker([endLat, endLon]).addTo(map).bindPopup('End');
+
+    if (tracksData.features.length > 0) {
+        map.fitBounds(trackLayer.getBounds(), { padding: [50, 50], maxZoom: 15 });
+    } else {
+        const bounds = L.latLngBounds([[startLat, startLon], [endLat, endLon]]);
+        map.fitBounds(bounds, { padding: [50, 50], maxZoom: 15 });
+    }
 })();
 </script>
 {% endif %}

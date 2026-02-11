@@ -26,9 +26,9 @@
                     {% elif d.rides == 0 %}
                     <td class="day-0">{{ d.day }}</td>
                     {% elif d.rides >= 2 %}
-                    <td class="day-2">{{ d.day }}</td>
+                    <td class="day-2"><a href="/rides?after={{ '%04d-%02d-%02d' | format(year, m.month, d.day) }}&before={{ '%04d-%02d-%02d' | format(year, m.month, d.day) }}">{{ d.day }}</a></td>
                     {% else %}
-                    <td class="day-1">{{ d.day }}</td>
+                    <td class="day-1"><a href="/rides?after={{ '%04d-%02d-%02d' | format(year, m.month, d.day) }}&before={{ '%04d-%02d-%02d' | format(year, m.month, d.day) }}">{{ d.day }}</a></td>
                     {% endif %}
                     {% endfor %}
                 </tr>

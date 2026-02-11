@@ -41,7 +41,7 @@ def get_calendar_data(conn: psycopg.Connection, year: int) -> dict:
                     rides = info["rides"] if info else 0
                     week_days.append({"day": day, "rides": rides})
             weeks.append(week_days)
-        months.append({"name": month_name, "weeks": weeks})
+        months.append({"name": month_name, "month": month, "weeks": weeks})
 
     total_days = len(days)
     total_rides = sum(d["rides"] for d in days)
@@ -50,6 +50,24 @@ def get_calendar_data(conn: psycopg.Connection, year: int) -> dict:
         "months": months,
         "total_days": total_days,
         "total_rides": total_rides,
+    }
+
+
+def get_range_summary(
+    conn: psycopg.Connection,
+    after: str | None = None,
+    before: str | None = None,
+) -> dict:
+    stats = db.date_range_summary(conn, after=after, before=before)
+    breakdown = db.period_breakdown(conn, after=after, before=before)
+    # Determine if breakdown is by year or month
+    by_year = breakdown and breakdown[0].get("month") is None
+    return {
+        "stats": stats,
+        "breakdown": breakdown,
+        "by_year": by_year,
+        "after": after,
+        "before": before,
     }
 
 

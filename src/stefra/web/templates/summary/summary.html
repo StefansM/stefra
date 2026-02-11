@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% block title %}Summary - Stefra{% endblock %}
+{% block content %}
+<h1>{% if after or before %}Summary{% else %}All Time Summary{% endif %}</h1>
+
+<div class="filters">
+    <form method="get" action="/summary" style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: end;">
+        <div>
+            <label for="after">From</label>
+            <input type="date" name="after" id="after" value="{{ after or '' }}">
+        </div>
+        <div>
+            <label for="before">To</label>
+            <input type="date" name="before" id="before" value="{{ before or '' }}">
+        </div>
+        <button type="submit" class="btn">Apply</button>
+        <a href="/summary" class="btn btn-secondary">All Time</a>
+        <a href="/summary?after={{ current_year }}-01-01&before={{ current_year }}-12-31" class="btn btn-secondary">This Year</a>
+        <a href="/summary?after={{ twelve_months_ago }}" class="btn btn-secondary">Last 12 Months</a>
+    </form>
+</div>
+
+<div class="card">
+    <div class="stats-grid">
+        <div class="stat">
+            <div class="stat-value">{{ stats.rides }}</div>
+            <div class="stat-label">Rides</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value">{{ stats.total_distance | distance }}</div>
+            <div class="stat-label">Total Distance</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value">{{ stats.total_elevation | elevation }}</div>
+            <div class="stat-label">Total Elevation</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value">{{ stats.total_moving_time | duration }}</div>
+            <div class="stat-label">Moving Time</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value">{{ stats.avg_speed | speed }}</div>
+            <div class="stat-label">Avg Speed</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value">{{ stats.longest_ride | distance }}</div>
+            <div class="stat-label">Longest Ride</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value">{{ stats.fastest_avg | speed }}</div>
+            <div class="stat-label">Fastest Avg</div>
+        </div>
+    </div>
+</div>
+
+{% if breakdown %}
+<div class="chart-container">
+    <canvas id="breakdownChart" height="100"></canvas>
+</div>
+
+<div class="card" style="padding: 0; overflow-x: auto;">
+    <table>
+        <thead>
+            <tr>
+                <th>{{ "Year" if by_year else "Month" }}</th>
+                <th class="right">Rides</th>
+                <th class="right">Distance</th>
+                <th class="right">Elevation</th>
+                <th class="right">Time</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% set month_names = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] %}
+            {% for b in breakdown %}
+            <tr>
+                {% if by_year %}
+                <td><a href="/summary/year/{{ b.year }}">{{ b.year }}</a></td>
+                {% else %}
+                <td><a href="/summary/month/{{ b.year }}/{{ b.month }}">{{ month_names[b.month] }}</a></td>
+                {% endif %}
+                <td class="right">{{ b.rides }}</td>
+                <td class="right">{{ b.total_distance | distance }}</td>
+                <td class="right">{{ b.total_elevation | elevation }}</td>
+                <td class="right">{{ b.total_moving_time | duration }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if breakdown %}
+<script>
+(function() {
+    const data = {{ breakdown | tojson | safe }};
+    const byYear = {{ by_year | tojson }};
+
+    const labels = data.map(b => byYear ? String(b.year) : ['', 'Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][b.month]);
+    const rides = data.map(b => b.rides);
+    const distances = data.map(b => Math.round(b.total_distance / 1000));
+
+    Chart.defaults.color = '#8b8fa3';
+    Chart.defaults.borderColor = '#2a2e3a';
+
+    new Chart(document.getElementById('breakdownChart'), {
+        type: 'bar',
+        data: {
+            labels: labels,
+            datasets: [
+                {
+                    label: 'Rides',
+                    data: rides,
+                    backgroundColor: 'rgba(252, 76, 2, 0.8)',
+                    yAxisID: 'y'
+                },
+                {
+                    label: 'Distance (km)',
+                    data: distances,
+                    backgroundColor: 'rgba(59, 130, 246, 0.5)',
+                    yAxisID: 'y1'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            animation: false,
+            scales: {
+                y: { position: 'left', title: { display: true, text: 'Rides' }, beginAtZero: true },
+                y1: { position: 'right', title: { display: true, text: 'Distance (km)' }, beginAtZero: true, grid: { drawOnChartArea: false } }
+            }
+        }
+    });
+})();
+</script>
+{% endif %}
+{% endblock %}

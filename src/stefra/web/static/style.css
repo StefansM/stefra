@@ -256,6 +256,8 @@ tbody a:hover { color: var(--accent); }
 .day-0 { color: var(--text-dim); opacity: 0.3; }
 .day-1 { color: var(--green); }
 .day-2 { color: var(--green); font-weight: 700; }
+.day-1 a, .day-2 a { color: inherit; text-decoration: none; }
+.day-1 a:hover, .day-2 a:hover { text-decoration: underline; }
 .day-empty { }
 
 /* Detail page */
@@ -278,6 +280,11 @@ tbody a:hover { color: var(--accent); }
     .calendar-grid { grid-template-columns: repeat(2, 1fr); }
     .stats-grid { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* Collapsible sections */
+details.rides-collapse summary { list-style: none; }
+details.rides-collapse summary::-webkit-details-marker { display: none; }
+details.rides-collapse[open] summary { margin-bottom: 0; }
 
 /* Weather */
 .weather-grid {

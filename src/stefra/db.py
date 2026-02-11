@@ -271,7 +271,7 @@ def list_activities(
         conditions.append("a.started_at >= %s")
         params.append(after)
     if before:
-        conditions.append("a.started_at <= %s")
+        conditions.append("a.started_at < (%s::date + 1)")
         params.append(before)
     if name:
         conditions.append("a.name ILIKE %s")
@@ -332,7 +332,7 @@ def count_activities(
         conditions.append("a.started_at >= %s")
         params.append(after)
     if before:
-        conditions.append("a.started_at <= %s")
+        conditions.append("a.started_at < (%s::date + 1)")
         params.append(before)
     if name:
         conditions.append("a.name ILIKE %s")
@@ -657,6 +657,120 @@ def weekly_breakdown(conn: psycopg.Connection, year: int, month: int) -> list[di
         """,
         (year, month),
     )
+    columns = _columns(cur)
+    return [dict(zip(columns, row)) for row in cur.fetchall()]
+
+
+def date_range_summary(
+    conn: psycopg.Connection,
+    after: str | None = None,
+    before: str | None = None,
+) -> dict:
+    """Compute aggregate stats over a date range (or all time if no filters)."""
+    conditions = []
+    params: list = []
+    if after:
+        conditions.append("started_at >= %s")
+        params.append(after)
+    if before:
+        conditions.append("started_at < (%s::date + 1)")
+        params.append(before)
+    where = ("WHERE " + " AND ".join(conditions)) if conditions else ""
+
+    row = conn.execute(
+        f"""
+        SELECT
+            COUNT(*) AS rides,
+            COALESCE(SUM(distance), 0) AS total_distance,
+            COALESCE(SUM(elevation_gain), 0) AS total_elevation,
+            COALESCE(SUM(moving_time), 0) AS total_moving_time,
+            COALESCE(SUM(elapsed_time), 0) AS total_elapsed_time,
+            COALESCE(AVG(avg_speed), 0) AS avg_speed,
+            COALESCE(AVG(avg_heart_rate), 0) AS avg_heart_rate,
+            COALESCE(MAX(distance), 0) AS longest_ride,
+            COALESCE(MAX(avg_speed), 0) AS fastest_avg
+        FROM activities
+        {where}
+        """,
+        params,
+    ).fetchone()
+    assert row is not None
+    keys = [
+        "rides", "total_distance", "total_elevation",
+        "total_moving_time", "total_elapsed_time",
+        "avg_speed", "avg_heart_rate",
+        "longest_ride", "fastest_avg",
+    ]
+    return dict(zip(keys, row))
+
+
+def period_breakdown(
+    conn: psycopg.Connection,
+    after: str | None = None,
+    before: str | None = None,
+) -> list[dict]:
+    """Break down stats by year (multi-year ranges) or month (single-year/short ranges)."""
+    conditions = []
+    params: list = []
+    if after:
+        conditions.append("started_at >= %s")
+        params.append(after)
+    if before:
+        conditions.append("started_at < (%s::date + 1)")
+        params.append(before)
+    where = ("WHERE " + " AND ".join(conditions)) if conditions else ""
+
+    # Determine grouping: if range spans more than 1 year, group by year; otherwise by month
+    group_by_year = True
+    if after and before:
+        # Parse years to decide grouping
+        try:
+            after_year = int(after[:4])
+            before_year = int(before[:4])
+            if after_year == before_year:
+                group_by_year = False
+        except (ValueError, IndexError):
+            pass
+    elif after and not before:
+        group_by_year = True
+    elif not after and not before:
+        group_by_year = True
+
+    if group_by_year:
+        cur = conn.execute(
+            f"""
+            SELECT
+                EXTRACT(YEAR FROM started_at)::int AS year,
+                NULL::int AS month,
+                COUNT(*) AS rides,
+                COALESCE(SUM(distance), 0) AS total_distance,
+                COALESCE(SUM(elevation_gain), 0) AS total_elevation,
+                COALESCE(SUM(moving_time), 0) AS total_moving_time
+            FROM activities
+            {where}
+            GROUP BY year
+            ORDER BY year
+            """,
+            params,
+        )
+    else:
+        cur = conn.execute(
+            f"""
+            SELECT
+                EXTRACT(YEAR FROM started_at)::int AS year,
+                EXTRACT(MONTH FROM started_at)::int AS month,
+                COUNT(*) AS rides,
+                COALESCE(SUM(distance), 0) AS total_distance,
+                COALESCE(SUM(elevation_gain), 0) AS total_elevation,
+                COALESCE(SUM(moving_time), 0) AS total_moving_time
+            FROM activities
+            {where}
+            GROUP BY year, month
+            ORDER BY year, month
+            """,
+            params,
+        )
+
     columns = _columns(cur)
     return [dict(zip(columns, row)) for row in cur.fetchall()]
 

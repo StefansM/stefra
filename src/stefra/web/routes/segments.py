@@ -1,5 +1,7 @@
 """Segment routes: list and detail pages."""
 
+import json
+
 from fastapi import APIRouter, Query, Request
 
 from stefra.services import segments as segments_service
@@ -30,5 +32,12 @@ def segment_detail(request: Request, segment_id: int, sort: str = Query("date"))
         )
     return templates.TemplateResponse(
         "segments/detail.html",
-        {"request": request, "active_nav": "segments", **data, "sort": sort},
+        {
+            "request": request,
+            "active_nav": "segments",
+            "segment": data["segment"],
+            "efforts": data["efforts"],
+            "tracks_geojson": json.dumps(data["tracks_geojson"]),
+            "sort": sort,
+        },
     )

@@ -1,5 +1,7 @@
 """Segments service: listing and effort detail."""
 
+import json
+
 import psycopg
 
 from stefra import db
@@ -18,4 +20,18 @@ def get_segment_detail(
         return None
 
     efforts = db.get_segment_efforts(conn, segment_id, sort=sort)
-    return {"segment": segment, "efforts": efforts}
+
+    # Build GeoJSON FeatureCollection of effort tracks
+    activity_ids = [e["activity_id"] for e in efforts]
+    tracks = db.get_tracks_geojson(conn, activity_ids) if activity_ids else []
+    features = []
+    for t in tracks:
+        if t["geojson"]:
+            features.append({
+                "type": "Feature",
+                "geometry": json.loads(t["geojson"]),
+                "properties": {"id": t["id"], "name": t["name"]},
+            })
+    tracks_geojson = {"type": "FeatureCollection", "features": features}
+
+    return {"segment": segment, "efforts": efforts, "tracks_geojson": tracks_geojson}

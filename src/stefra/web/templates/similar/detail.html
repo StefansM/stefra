@@ -10,51 +10,48 @@
     <div class="subtitle">{{ members | length }} rides{% if group.description %} &mdash; {{ group.description }}{% endif %}</div>
 </div>
 
-<div class="detail-grid">
-    <div>
-        <div class="map-container" id="map"></div>
+<div class="map-container" id="map"></div>
 
-        <div class="chart-container">
-            <canvas id="trendChart" height="150"></canvas>
-        </div>
-
-        <div class="filters" style="margin-top: 0.5rem;">
-            <a href="/similar/{{ group.id }}?sort={{ sort }}&metric=speed" class="btn {% if metric == 'speed' %}{% else %}btn-secondary{% endif %}">Speed Trend</a>
-            <a href="/similar/{{ group.id }}?sort={{ sort }}&metric=duration" class="btn {% if metric == 'duration' %}{% else %}btn-secondary{% endif %}">Duration Trend</a>
-        </div>
-    </div>
-
-    <div>
-        <div class="card" style="padding: 0; overflow-x: auto;">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Date</th>
-                        <th>Name</th>
-                        <th class="right">Distance</th>
-                        <th class="right">Time</th>
-                        <th class="right">Avg Speed</th>
-                        <th class="right">Elevation</th>
-                        <th class="right">HR</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for m in members %}
-                    <tr>
-                        <td class="dim">{{ m.started_at.strftime('%Y-%m-%d') if m.started_at else '-' }}</td>
-                        <td><a href="/rides/{{ m.id }}">{{ m.name or '-' }}</a></td>
-                        <td class="right">{{ m.distance | distance }}</td>
-                        <td class="right">{{ m.moving_time | duration }}</td>
-                        <td class="right">{{ m.avg_speed | speed }}</td>
-                        <td class="right">{{ m.elevation_gain | elevation }}</td>
-                        <td class="right">{{ m.avg_heart_rate or '-' }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </div>
+<div class="chart-container">
+    <canvas id="trendChart" height="150"></canvas>
 </div>
+
+<div class="filters" style="margin-top: 0.5rem;">
+    <a href="/similar/{{ group.id }}?sort={{ sort }}&metric=speed" class="btn {% if metric == 'speed' %}{% else %}btn-secondary{% endif %}">Speed Trend</a>
+    <a href="/similar/{{ group.id }}?sort={{ sort }}&metric=duration" class="btn {% if metric == 'duration' %}{% else %}btn-secondary{% endif %}">Duration Trend</a>
+</div>
+
+<details class="rides-collapse">
+    <summary class="btn btn-secondary" style="margin-top: 1rem;">Show {{ members | length }} rides</summary>
+    <div class="card" style="padding: 0; overflow-x: auto; margin-top: 0.5rem;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Name</th>
+                    <th class="right">Distance</th>
+                    <th class="right">Time</th>
+                    <th class="right">Avg Speed</th>
+                    <th class="right">Elevation</th>
+                    <th class="right">HR</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in members %}
+                <tr>
+                    <td class="dim">{{ m.started_at.strftime('%Y-%m-%d') if m.started_at else '-' }}</td>
+                    <td><a href="/rides/{{ m.id }}">{{ m.name or '-' }}</a></td>
+                    <td class="right">{{ m.distance | distance }}</td>
+                    <td class="right">{{ m.moving_time | duration }}</td>
+                    <td class="right">{{ m.avg_speed | speed }}</td>
+                    <td class="right">{{ m.elevation_gain | elevation }}</td>
+                    <td class="right">{{ m.avg_heart_rate or '-' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</details>
 {% endif %}
 {% endblock %}
 
@@ -110,6 +107,15 @@
             options: {
                 responsive: true,
                 animation: false,
+                onClick: (event, elements) => {
+                    if (elements.length > 0) {
+                        const idx = elements[0].index;
+                        window.location.href = '/rides/' + trendData.ids[idx];
+                    }
+                },
+                onHover: (event, elements) => {
+                    event.native.target.style.cursor = elements.length > 0 ? 'pointer' : 'default';
+                },
                 scales: {
                     x: { type: 'category', labels: trendData.dates, title: { display: true, text: 'Date' } },
                     y: { title: { display: true, text: trendData.label } }

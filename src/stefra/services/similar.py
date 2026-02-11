@@ -47,18 +47,22 @@ def get_group_trend(
     conn: psycopg.Connection, group_id: int, metric: str = "speed"
 ) -> dict:
     members = db.get_ride_group_members(conn, group_id, sort="date")
+    # DB returns DESC; reverse to oldest-first for the chart
+    members = list(reversed(members))
     dates = []
     values = []
+    ids = []
     for m in members:
         if m["started_at"] is None:
             continue
         dates.append(m["started_at"].strftime("%Y-%m-%d"))
+        ids.append(m["id"])
         if metric == "speed":
             values.append(round((m["avg_speed"] or 0) * 3.6, 1))
         else:
             values.append(round((m["moving_time"] or 0) / 60, 1))
     label = "Avg Speed (km/h)" if metric == "speed" else "Duration (min)"
-    return {"dates": dates, "values": values, "label": label, "metric": metric}
+    return {"dates": dates, "values": values, "ids": ids, "label": label, "metric": metric}
 
 
 def run_detection(
