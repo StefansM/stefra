@@ -1,12 +1,10 @@
 {% extends "base.html" %}
 {% block title %}Heatmap - Stefra{% endblock %}
-{% block head %}
-<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
-{% endblock %}
 {% block content %}
 <div class="map-container map-container-full" id="map"></div>
 {% endblock %}
 {% block scripts %}
+<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
 <script>
 (function() {
     const data = {{ heatmap_data | safe }};
