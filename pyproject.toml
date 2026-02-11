@@ -5,17 +5,21 @@ description = "CLI tool for viewing and analyzing Strava cycling data"
 requires-python = ">=3.12"
 dependencies = [
     "click>=8.2",
+    "fastapi>=0.115",
     "gpxpy>=1.6",
+    "jinja2>=3.1",
     "polars>=1.35",
     "psycopg[binary]>=3.2",
+    "psycopg-pool>=3.2",
     "srtm.py>=0.3",
     "plotext>=5.3",
     "rich>=14.0",
     "tqdm>=4.67",
+    "uvicorn[standard]>=0.34",
 ]
 
 [dependency-groups]
-dev = ["mypy>=1.17", "pytest>=8.4", "ruff>=0.12"]
+dev = ["mypy>=1.17", "pytest>=8.4", "pytest-playwright>=0.6", "ruff>=0.12"]
 
 [project.scripts]
 stefra = "stefra.cli:main"

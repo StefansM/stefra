@@ -5,8 +5,8 @@ from rich.console import Console
 from rich.table import Table
 
 from stefra import db
-from stefra.cli.rides import _fmt_distance, _fmt_duration, _fmt_speed
 from stefra.plots import plot_trend
+from stefra.services.formatting import fmt_distance, fmt_duration, fmt_speed
 from stefra.similarity import detect_similar_rides
 
 console = Console()
@@ -100,8 +100,8 @@ def list_groups() -> None:
                 str(g["id"]),
                 g["name"],
                 str(g["member_count"]),
-                _fmt_distance(g["avg_distance"]),
-                _fmt_speed(g["avg_speed"]),
+                fmt_distance(g["avg_distance"]),
+                fmt_speed(g["avg_speed"]),
                 "Y" if g["auto_detected"] else "N",
             )
 
@@ -144,10 +144,10 @@ def show_group(group_id: int, sort: str) -> None:
                 str(m["id"]),
                 date_str,
                 m["name"] or "",
-                _fmt_distance(m["distance"]),
-                _fmt_duration(m["moving_time"]),
-                _fmt_speed(m["avg_speed"]),
-                _fmt_speed(m["max_speed"]),
+                fmt_distance(m["distance"]),
+                fmt_duration(m["moving_time"]),
+                fmt_speed(m["avg_speed"]),
+                fmt_speed(m["max_speed"]),
                 f"{m['elevation_gain']:.0f} m" if m["elevation_gain"] else "-",
                 str(m["avg_heart_rate"] or "-"),
             )

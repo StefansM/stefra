@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Stefra{% endblock %}</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="/static/style.css">
+    {% block head %}{% endblock %}
+</head>
+<body>
+    <nav>
+        <div class="nav-brand"><a href="/">Stefra</a></div>
+        <div class="nav-links">
+            <a href="/rides" {% if active_nav == "rides" %}class="active"{% endif %}>Rides</a>
+            <a href="/summary/year" {% if active_nav == "summary" %}class="active"{% endif %}>Summary</a>
+            <a href="/calendar" {% if active_nav == "calendar" %}class="active"{% endif %}>Calendar</a>
+            <a href="/heatmap" {% if active_nav == "heatmap" %}class="active"{% endif %}>Heatmap</a>
+            <a href="/similar" {% if active_nav == "similar" %}class="active"{% endif %}>Similar</a>
+            <a href="/segments" {% if active_nav == "segments" %}class="active"{% endif %}>Segments</a>
+        </div>
+    </nav>
+    <main>
+        {% block content %}{% endblock %}
+    </main>
+    <script src="https://unpkg.com/htmx.org@2.0.4"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

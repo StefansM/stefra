@@ -1,0 +1,34 @@
+"""Segment routes: list and detail pages."""
+
+from fastapi import APIRouter, Query, Request
+
+from stefra.services import segments as segments_service
+from stefra.web.app import get_conn, templates
+
+router = APIRouter()
+
+
+@router.get("/segments")
+def segment_list(request: Request):
+    with get_conn() as conn:
+        segs = segments_service.list_segments(conn)
+    return templates.TemplateResponse(
+        "segments/list.html",
+        {"request": request, "active_nav": "segments", "segments": segs},
+    )
+
+
+@router.get("/segments/{segment_id}")
+def segment_detail(request: Request, segment_id: int, sort: str = Query("date")):
+    with get_conn() as conn:
+        data = segments_service.get_segment_detail(conn, segment_id, sort=sort)
+    if data is None:
+        return templates.TemplateResponse(
+            "segments/detail.html",
+            {"request": request, "active_nav": "segments", "segment": None},
+            status_code=404,
+        )
+    return templates.TemplateResponse(
+        "segments/detail.html",
+        {"request": request, "active_nav": "segments", **data, "sort": sort},
+    )

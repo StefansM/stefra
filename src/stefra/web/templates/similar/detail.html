@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}{{ group.name if group else 'Not Found' }} - Stefra{% endblock %}
+{% block content %}
+{% if not group %}
+<h1>Group not found</h1>
+<p><a href="/similar">Back to groups</a></p>
+{% else %}
+<div class="detail-header">
+    <h1>{{ group.name }}</h1>
+    <div class="subtitle">{{ members | length }} rides{% if group.description %} &mdash; {{ group.description }}{% endif %}</div>
+</div>
+
+<div class="detail-grid">
+    <div>
+        <div class="map-container" id="map"></div>
+
+        <div class="chart-container">
+            <canvas id="trendChart" height="150"></canvas>
+        </div>
+
+        <div class="filters" style="margin-top: 0.5rem;">
+            <a href="/similar/{{ group.id }}?sort={{ sort }}&metric=speed" class="btn {% if metric == 'speed' %}{% else %}btn-secondary{% endif %}">Speed Trend</a>
+            <a href="/similar/{{ group.id }}?sort={{ sort }}&metric=duration" class="btn {% if metric == 'duration' %}{% else %}btn-secondary{% endif %}">Duration Trend</a>
+        </div>
+    </div>
+
+    <div>
+        <div class="card" style="padding: 0; overflow-x: auto;">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Name</th>
+                        <th class="right">Distance</th>
+                        <th class="right">Time</th>
+                        <th class="right">Avg Speed</th>
+                        <th class="right">Elevation</th>
+                        <th class="right">HR</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for m in members %}
+                    <tr>
+                        <td class="dim">{{ m.started_at.strftime('%Y-%m-%d') if m.started_at else '-' }}</td>
+                        <td><a href="/rides/{{ m.id }}">{{ m.name or '-' }}</a></td>
+                        <td class="right">{{ m.distance | distance }}</td>
+                        <td class="right">{{ m.moving_time | duration }}</td>
+                        <td class="right">{{ m.avg_speed | speed }}</td>
+                        <td class="right">{{ m.elevation_gain | elevation }}</td>
+                        <td class="right">{{ m.avg_heart_rate or '-' }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if group %}
+<script>
+(function() {
+    const tracksData = {{ tracks_geojson | safe }};
+    const trendData = {{ trend_data | safe }};
+
+    // Map with overlaid tracks
+    const map = L.map('map');
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 19
+    }).addTo(map);
+
+    const colors = ['#fc4c02', '#3b82f6', '#22c55e', '#eab308', '#a855f7', '#ec4899', '#06b6d4', '#f97316'];
+    const trackLayer = L.geoJSON(tracksData, {
+        style: function(feature) {
+            const idx = tracksData.features.indexOf(feature);
+            return { color: colors[idx % colors.length], weight: 2.5, opacity: 0.7 };
+        },
+        onEachFeature: function(feature, layer) {
+            if (feature.properties && feature.properties.name) {
+                layer.bindPopup(feature.properties.name);
+            }
+        }
+    }).addTo(map);
+
+    if (tracksData.features.length > 0) {
+        map.fitBounds(trackLayer.getBounds(), { padding: [20, 20] });
+    }
+
+    // Trend chart
+    Chart.defaults.color = '#8b8fa3';
+    Chart.defaults.borderColor = '#2a2e3a';
+
+    if (trendData.dates.length > 0) {
+        new Chart(document.getElementById('trendChart'), {
+            type: 'scatter',
+            data: {
+                datasets: [{
+                    label: trendData.label,
+                    data: trendData.dates.map((d, i) => ({ x: d, y: trendData.values[i] })),
+                    borderColor: '#fc4c02',
+                    backgroundColor: 'rgba(252, 76, 2, 0.5)',
+                    pointRadius: 5,
+                    showLine: true,
+                    tension: 0.1
+                }]
+            },
+            options: {
+                responsive: true,
+                animation: false,
+                scales: {
+                    x: { type: 'category', labels: trendData.dates, title: { display: true, text: 'Date' } },
+                    y: { title: { display: true, text: trendData.label } }
+                }
+            }
+        });
+    }
+})();
+</script>
+{% endif %}
+{% endblock %}

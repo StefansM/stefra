@@ -8,8 +8,8 @@ from rich.console import Console
 from rich.table import Table
 
 from stefra import db
-from stefra.cli.rides import _fmt_distance, _fmt_duration, _fmt_speed
 from stefra.plots import plot_bar, plot_heatmap
+from stefra.services.formatting import fmt_distance, fmt_duration, fmt_speed
 
 console = Console()
 
@@ -45,12 +45,12 @@ def year_summary_cmd(year: int | None) -> None:
         table.add_column("Value")
 
         table.add_row("Total Rides", str(stats["rides"]))
-        table.add_row("Total Distance", _fmt_distance(stats["total_distance"]))
+        table.add_row("Total Distance", fmt_distance(stats["total_distance"]))
         table.add_row("Total Elevation", f"{stats['total_elevation']:.0f} m")
-        table.add_row("Total Moving Time", _fmt_duration(stats["total_moving_time"]))
-        table.add_row("Avg Speed", _fmt_speed(stats["avg_speed"]))
-        table.add_row("Longest Ride", _fmt_distance(stats["longest_ride"]))
-        table.add_row("Fastest Avg", _fmt_speed(stats["fastest_avg"]))
+        table.add_row("Total Moving Time", fmt_duration(stats["total_moving_time"]))
+        table.add_row("Avg Speed", fmt_speed(stats["avg_speed"]))
+        table.add_row("Longest Ride", fmt_distance(stats["longest_ride"]))
+        table.add_row("Fastest Avg", fmt_speed(stats["fastest_avg"]))
 
         console.print(table)
 
@@ -68,9 +68,9 @@ def year_summary_cmd(year: int | None) -> None:
                 mtable.add_row(
                     MONTH_NAMES[m["month"]],
                     str(m["rides"]),
-                    _fmt_distance(m["total_distance"]),
+                    fmt_distance(m["total_distance"]),
                     f"{m['total_elevation']:.0f} m",
-                    _fmt_duration(m["total_moving_time"]),
+                    fmt_duration(m["total_moving_time"]),
                 )
 
             console.print(mtable)
@@ -110,10 +110,10 @@ def month_summary_cmd(year_month: str | None) -> None:
         table.add_column("Value")
 
         table.add_row("Rides", str(stats["rides"]))
-        table.add_row("Distance", _fmt_distance(stats["total_distance"]))
+        table.add_row("Distance", fmt_distance(stats["total_distance"]))
         table.add_row("Elevation", f"{stats['total_elevation']:.0f} m")
-        table.add_row("Moving Time", _fmt_duration(stats["total_moving_time"]))
-        table.add_row("Avg Speed", _fmt_speed(stats["avg_speed"]))
+        table.add_row("Moving Time", fmt_duration(stats["total_moving_time"]))
+        table.add_row("Avg Speed", fmt_speed(stats["avg_speed"]))
 
         console.print(table)
 
@@ -129,8 +129,8 @@ def month_summary_cmd(year_month: str | None) -> None:
                 wtable.add_row(
                     f"W{w['week']}",
                     str(w["rides"]),
-                    _fmt_distance(w["total_distance"]),
-                    _fmt_duration(w["total_moving_time"]),
+                    fmt_distance(w["total_distance"]),
+                    fmt_duration(w["total_moving_time"]),
                 )
 
             console.print(wtable)

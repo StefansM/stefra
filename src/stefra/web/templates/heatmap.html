@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Heatmap - Stefra{% endblock %}
+{% block head %}
+<script src="https://unpkg.com/leaflet.heat@0.2.0/dist/leaflet-heat.js"></script>
+{% endblock %}
+{% block content %}
+<div class="map-container map-container-full" id="map"></div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function() {
+    const data = {{ heatmap_data | safe }};
+
+    const map = L.map('map');
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 19
+    }).addTo(map);
+
+    if (data.length === 0) return;
+
+    // Convert to [lat, lon, intensity]
+    const maxCount = Math.max(...data.map(d => d.count));
+    const heatData = data.map(d => [d.lat, d.lon, d.count / maxCount]);
+
+    L.heatLayer(heatData, {
+        radius: 15,
+        blur: 20,
+        maxZoom: 15,
+        gradient: {0.2: '#0000ff', 0.4: '#00ff00', 0.6: '#ffff00', 0.8: '#ff8800', 1.0: '#ff0000'}
+    }).addTo(map);
+
+    // Auto-center on data
+    const lats = data.map(d => d.lat);
+    const lons = data.map(d => d.lon);
+    const bounds = [
+        [Math.min(...lats), Math.min(...lons)],
+        [Math.max(...lats), Math.max(...lons)]
+    ];
+    map.fitBounds(bounds, { padding: [20, 20] });
+})();
+</script>
+{% endblock %}

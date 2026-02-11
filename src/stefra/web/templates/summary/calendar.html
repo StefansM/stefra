@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{{ year }} Calendar - Stefra{% endblock %}
+{% block content %}
+<h1>{{ year }} Ride Calendar</h1>
+
+<div class="card">
+    <p><strong>{{ total_rides }}</strong> rides on <strong>{{ total_days }}</strong> days</p>
+</div>
+
+<div class="calendar-grid">
+    {% for m in months %}
+    <div class="calendar-month">
+        <h3>{{ m.name }}</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Mo</th><th>Tu</th><th>We</th><th>Th</th><th>Fr</th><th>Sa</th><th>Su</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for week in m.weeks %}
+                <tr>
+                    {% for d in week %}
+                    {% if d.day == 0 %}
+                    <td class="day-empty"></td>
+                    {% elif d.rides == 0 %}
+                    <td class="day-0">{{ d.day }}</td>
+                    {% elif d.rides >= 2 %}
+                    <td class="day-2">{{ d.day }}</td>
+                    {% else %}
+                    <td class="day-1">{{ d.day }}</td>
+                    {% endif %}
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endfor %}
+</div>
+
+<div style="margin-top: 1rem;">
+    <a href="/calendar/{{ year - 1 }}" class="btn btn-secondary">{{ year - 1 }}</a>
+    <a href="/calendar/{{ year + 1 }}" class="btn btn-secondary">{{ year + 1 }}</a>
+</div>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}{{ segment.name if segment else 'Not Found' }} - Stefra{% endblock %}
+{% block content %}
+{% if not segment %}
+<h1>Segment not found</h1>
+<p><a href="/segments">Back to segments</a></p>
+{% else %}
+<div class="detail-header">
+    <h1>{{ segment.name }}</h1>
+    <div class="subtitle">{{ efforts | length }} efforts &mdash; Corridor width: {{ '%.0f' | format(segment.corridor_width) }}m</div>
+</div>
+
+<div class="map-container" id="map"></div>
+
+{% if efforts %}
+<div class="card" style="padding: 0; overflow-x: auto;">
+    <table>
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Date</th>
+                <th>Name</th>
+                <th class="right">Distance</th>
+                <th class="right">Moving Time</th>
+                <th class="right">Avg Speed</th>
+                <th class="right">Elevation</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for e in efforts %}
+            <tr>
+                <td class="dim">{{ loop.index }}</td>
+                <td class="dim">{{ e.started_at.strftime('%Y-%m-%d') if e.started_at else '-' }}</td>
+                <td><a href="/rides/{{ e.activity_id }}">{{ e.name or '-' }}</a></td>
+                <td class="right">{{ e.distance | distance }}</td>
+                <td class="right">{{ e.moving_time | duration }}</td>
+                <td class="right">{{ e.avg_speed | speed }}</td>
+                <td class="right">{{ e.elevation_gain | elevation }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="card"><p>No rides match this segment.</p></div>
+{% endif %}
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if segment %}
+<script>
+(function() {
+    const startLat = {{ segment.start_lat }};
+    const startLon = {{ segment.start_lon }};
+    const endLat = {{ segment.end_lat }};
+    const endLon = {{ segment.end_lon }};
+
+    const map = L.map('map');
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 19
+    }).addTo(map);
+
+    L.marker([startLat, startLon]).addTo(map).bindPopup('Start');
+    L.marker([endLat, endLon]).addTo(map).bindPopup('End');
+    L.polyline([[startLat, startLon], [endLat, endLon]], {
+        color: '#fc4c02', weight: 3, dashArray: '10, 10'
+    }).addTo(map);
+
+    const bounds = L.latLngBounds([[startLat, startLon], [endLat, endLon]]);
+    map.fitBounds(bounds, { padding: [50, 50], maxZoom: 15 });
+})();
+</script>
+{% endif %}
+{% endblock %}

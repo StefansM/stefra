@@ -1,44 +1,14 @@
 """Ride viewing commands: list, show, plot."""
 
-import datetime as dt
-
 import click
 from rich.console import Console
 from rich.table import Table
 
 from stefra import db
 from stefra.plots import plot_metric
+from stefra.services.formatting import fmt_distance, fmt_duration, fmt_elevation, fmt_speed
 
 console = Console()
-
-
-def _fmt_distance(meters: float | None) -> str:
-    if meters is None:
-        return "-"
-    return f"{meters / 1000:.1f} km"
-
-
-def _fmt_speed(mps: float | None) -> str:
-    if mps is None:
-        return "-"
-    return f"{mps * 3.6:.1f} km/h"
-
-
-def _fmt_duration(seconds: float | None) -> str:
-    if seconds is None:
-        return "-"
-    td = dt.timedelta(seconds=int(seconds))
-    hours, remainder = divmod(int(td.total_seconds()), 3600)
-    minutes, secs = divmod(remainder, 60)
-    if hours > 0:
-        return f"{hours}h {minutes}m"
-    return f"{minutes}m {secs}s"
-
-
-def _fmt_elevation(meters: float | None) -> str:
-    if meters is None:
-        return "-"
-    return f"{meters:.0f} m"
 
 
 @click.group()
@@ -102,10 +72,10 @@ def list_rides(
                 str(a["id"]),
                 date_str,
                 a["name"] or "",
-                _fmt_distance(a["distance"]),
-                _fmt_duration(a["moving_time"]),
-                _fmt_speed(a["avg_speed"]),
-                _fmt_elevation(a["elevation_gain"]),
+                fmt_distance(a["distance"]),
+                fmt_duration(a["moving_time"]),
+                fmt_speed(a["avg_speed"]),
+                fmt_elevation(a["elevation_gain"]),
                 str(a["avg_heart_rate"] or "-"),
                 a["bike_name"] or "-",
             )
@@ -138,13 +108,13 @@ def show_ride(activity_id: int) -> None:
         table.add_column("Value")
 
         table.add_row("Type", activity["activity_type"])
-        table.add_row("Distance", _fmt_distance(activity["distance"]))
-        table.add_row("Elapsed Time", _fmt_duration(activity["elapsed_time"]))
-        table.add_row("Moving Time", _fmt_duration(activity["moving_time"]))
-        table.add_row("Avg Speed", _fmt_speed(activity["avg_speed"]))
-        table.add_row("Max Speed", _fmt_speed(activity["max_speed"]))
-        table.add_row("Elevation Gain", _fmt_elevation(activity["elevation_gain"]))
-        table.add_row("Elevation Loss", _fmt_elevation(activity["elevation_loss"]))
+        table.add_row("Distance", fmt_distance(activity["distance"]))
+        table.add_row("Elapsed Time", fmt_duration(activity["elapsed_time"]))
+        table.add_row("Moving Time", fmt_duration(activity["moving_time"]))
+        table.add_row("Avg Speed", fmt_speed(activity["avg_speed"]))
+        table.add_row("Max Speed", fmt_speed(activity["max_speed"]))
+        table.add_row("Elevation Gain", fmt_elevation(activity["elevation_gain"]))
+        table.add_row("Elevation Loss", fmt_elevation(activity["elevation_loss"]))
 
         if activity["avg_heart_rate"]:
             table.add_row("Avg HR", f"{activity['avg_heart_rate']} bpm")

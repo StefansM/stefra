@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}{{ year }} Summary - Stefra{% endblock %}
+{% block content %}
+<h1>{{ year }} Summary</h1>
+
+<div class="card">
+    <div class="stats-grid">
+        <div class="stat">
+            <div class="stat-value">{{ stats.rides }}</div>
+            <div class="stat-label">Rides</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value">{{ stats.total_distance | distance }}</div>
+            <div class="stat-label">Total Distance</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value">{{ stats.total_elevation | elevation }}</div>
+            <div class="stat-label">Total Elevation</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value">{{ stats.total_moving_time | duration }}</div>
+            <div class="stat-label">Moving Time</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value">{{ stats.avg_speed | speed }}</div>
+            <div class="stat-label">Avg Speed</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value">{{ stats.longest_ride | distance }}</div>
+            <div class="stat-label">Longest Ride</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value">{{ stats.fastest_avg | speed }}</div>
+            <div class="stat-label">Fastest Avg</div>
+        </div>
+    </div>
+</div>
+
+{% if months %}
+<div class="chart-container">
+    <canvas id="monthlyChart" height="100"></canvas>
+</div>
+
+<div class="card" style="padding: 0; overflow-x: auto;">
+    <table>
+        <thead>
+            <tr>
+                <th>Month</th>
+                <th class="right">Rides</th>
+                <th class="right">Distance</th>
+                <th class="right">Elevation</th>
+                <th class="right">Time</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% set month_names = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] %}
+            {% for m in months %}
+            <tr>
+                <td><a href="/summary/month/{{ year }}/{{ m.month }}">{{ month_names[m.month] }}</a></td>
+                <td class="right">{{ m.rides }}</td>
+                <td class="right">{{ m.total_distance | distance }}</td>
+                <td class="right">{{ m.total_elevation | elevation }}</td>
+                <td class="right">{{ m.total_moving_time | duration }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+
+<div style="margin-top: 1rem;">
+    <a href="/summary/year/{{ year - 1 }}" class="btn btn-secondary">{{ year - 1 }}</a>
+    <a href="/summary/year/{{ year + 1 }}" class="btn btn-secondary">{{ year + 1 }}</a>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if months %}
+<script>
+(function() {
+    const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const data = {{ months | tojson | safe }};
+
+    // Build full 12-month array
+    const ridesByMonth = new Array(12).fill(0);
+    const distByMonth = new Array(12).fill(0);
+    data.forEach(m => {
+        ridesByMonth[m.month - 1] = m.rides;
+        distByMonth[m.month - 1] = Math.round(m.total_distance / 1000);
+    });
+
+    Chart.defaults.color = '#8b8fa3';
+    Chart.defaults.borderColor = '#2a2e3a';
+
+    new Chart(document.getElementById('monthlyChart'), {
+        type: 'bar',
+        data: {
+            labels: monthNames,
+            datasets: [
+                {
+                    label: 'Rides',
+                    data: ridesByMonth,
+                    backgroundColor: 'rgba(252, 76, 2, 0.8)',
+                    yAxisID: 'y'
+                },
+                {
+                    label: 'Distance (km)',
+                    data: distByMonth,
+                    backgroundColor: 'rgba(59, 130, 246, 0.5)',
+                    yAxisID: 'y1'
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            animation: false,
+            scales: {
+                y: { position: 'left', title: { display: true, text: 'Rides' }, beginAtZero: true },
+                y1: { position: 'right', title: { display: true, text: 'Distance (km)' }, beginAtZero: true, grid: { drawOnChartArea: false } }
+            }
+        }
+    });
+})();
+</script>
+{% endif %}
+{% endblock %}

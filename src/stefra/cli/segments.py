@@ -8,7 +8,7 @@ from rich.console import Console
 from rich.table import Table
 
 from stefra import db
-from stefra.cli.rides import _fmt_distance, _fmt_duration, _fmt_speed
+from stefra.services.formatting import fmt_distance, fmt_duration, fmt_speed
 
 console = Console()
 
@@ -148,9 +148,9 @@ def show_segment(segment_id: int, sort: str) -> None:
                 str(i),
                 date_str,
                 e["name"] or "",
-                _fmt_distance(e["distance"]),
-                _fmt_duration(e["moving_time"]),
-                _fmt_speed(e["avg_speed"]),
+                fmt_distance(e["distance"]),
+                fmt_duration(e["moving_time"]),
+                fmt_speed(e["avg_speed"]),
                 f"{e['elevation_gain']:.0f} m" if e["elevation_gain"] else "-",
             )
 

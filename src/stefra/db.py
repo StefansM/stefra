@@ -707,6 +707,34 @@ def heatmap_data(conn: psycopg.Connection, grid_size: float = 0.005) -> list[dic
     return [dict(zip(columns, row)) for row in cur.fetchall()]
 
 
+# --- GeoJSON queries ---
+
+
+def get_track_geojson(conn: psycopg.Connection, activity_id: int) -> str | None:
+    """Return a single activity's track as a GeoJSON string."""
+    row = conn.execute(
+        "SELECT ST_AsGeoJSON(track) FROM activities WHERE id = %s AND track IS NOT NULL",
+        (activity_id,),
+    ).fetchone()
+    return row[0] if row else None
+
+
+def get_tracks_geojson(
+    conn: psycopg.Connection, activity_ids: list[int]
+) -> list[dict]:
+    """Return simplified tracks as GeoJSON for multiple activities."""
+    cur = conn.execute(
+        """
+        SELECT id, name, ST_AsGeoJSON(track_simplified) AS geojson
+        FROM activities
+        WHERE id = ANY(%s) AND track_simplified IS NOT NULL
+        """,
+        (activity_ids,),
+    )
+    columns = _columns(cur)
+    return [dict(zip(columns, row)) for row in cur.fetchall()]
+
+
 # --- Similarity queries ---
 
 

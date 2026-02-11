@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Similar Rides - Stefra{% endblock %}
+{% block content %}
+<h1>Similar Ride Groups</h1>
+
+{% if groups %}
+<div class="card" style="padding: 0; overflow-x: auto;">
+    <table>
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th class="right">Rides</th>
+                <th class="right">Avg Distance</th>
+                <th class="right">Avg Speed</th>
+                <th>Auto</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for g in groups %}
+            <tr>
+                <td><a href="/similar/{{ g.id }}">{{ g.name }}</a></td>
+                <td class="right">{{ g.member_count }}</td>
+                <td class="right">{{ g.avg_distance | distance }}</td>
+                <td class="right">{{ g.avg_speed | speed }}</td>
+                <td class="dim">{{ 'Y' if g.auto_detected else 'N' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="card">
+    <p>No ride groups found. Run <code>stefra similar detect</code> to detect similar rides.</p>
+</div>
+{% endif %}
+{% endblock %}

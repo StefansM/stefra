@@ -1,0 +1,210 @@
+{% extends "base.html" %}
+{% block title %}{{ activity.name if activity else 'Not Found' }} - Stefra{% endblock %}
+{% block content %}
+{% if not activity %}
+<h1>Activity not found</h1>
+<p><a href="/rides">Back to rides</a></p>
+{% else %}
+<div class="detail-header">
+    <h1>{{ activity.name }}</h1>
+    <div class="subtitle">{{ activity.started_at.strftime('%A, %B %d, %Y at %I:%M %p') if activity.started_at else 'Unknown date' }}</div>
+</div>
+
+<div class="detail-grid">
+    <div>
+        <div class="card">
+            <div class="stats-grid">
+                <div class="stat">
+                    <div class="stat-value">{{ activity.distance | distance }}</div>
+                    <div class="stat-label">Distance</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value">{{ activity.moving_time | duration }}</div>
+                    <div class="stat-label">Moving Time</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value">{{ activity.avg_speed | speed }}</div>
+                    <div class="stat-label">Avg Speed</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-value">{{ activity.elevation_gain | elevation }}</div>
+                    <div class="stat-label">Elevation Gain</div>
+                </div>
+                {% if activity.avg_heart_rate %}
+                <div class="stat">
+                    <div class="stat-value">{{ activity.avg_heart_rate }} <span style="font-size:0.7em;color:var(--text-dim)">bpm</span></div>
+                    <div class="stat-label">Avg HR</div>
+                </div>
+                {% endif %}
+                {% if activity.avg_watts %}
+                <div class="stat">
+                    <div class="stat-value">{{ activity.avg_watts }} <span style="font-size:0.7em;color:var(--text-dim)">W</span></div>
+                    <div class="stat-label">Avg Power</div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="card">
+            <table>
+                <tbody>
+                    <tr><td class="dim">Type</td><td>{{ activity.activity_type }}</td></tr>
+                    <tr><td class="dim">Elapsed Time</td><td>{{ activity.elapsed_time | duration }}</td></tr>
+                    <tr><td class="dim">Max Speed</td><td>{{ activity.max_speed | speed }}</td></tr>
+                    <tr><td class="dim">Elevation Loss</td><td>{{ activity.elevation_loss | elevation }}</td></tr>
+                    {% if activity.max_heart_rate %}<tr><td class="dim">Max HR</td><td>{{ activity.max_heart_rate }} bpm</td></tr>{% endif %}
+                    {% if activity.max_watts %}<tr><td class="dim">Max Power</td><td>{{ activity.max_watts }} W</td></tr>{% endif %}
+                    {% if activity.calories %}<tr><td class="dim">Calories</td><td>{{ activity.calories | int }}</td></tr>{% endif %}
+                    {% if activity.bike_name %}<tr><td class="dim">Bike</td><td>{{ activity.bike_name }}</td></tr>{% endif %}
+                    <tr><td class="dim">Commute</td><td>{{ 'Yes' if activity.commute else 'No' }}</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        {% if activity.weather_condition %}
+        <div class="card">
+            <h2>Weather</h2>
+            <div class="weather-grid">
+                <div class="stat">
+                    <div class="stat-value" style="font-size:1.1rem">{{ activity.weather_condition }}</div>
+                    <div class="stat-label">Condition</div>
+                </div>
+                {% if activity.temperature is not none %}
+                <div class="stat">
+                    <div class="stat-value" style="font-size:1.1rem">{{ '%.1f' | format(activity.temperature) }}&deg;C</div>
+                    <div class="stat-label">Temperature</div>
+                </div>
+                {% endif %}
+                {% if activity.apparent_temperature is not none %}
+                <div class="stat">
+                    <div class="stat-value" style="font-size:1.1rem">{{ '%.1f' | format(activity.apparent_temperature) }}&deg;C</div>
+                    <div class="stat-label">Feels Like</div>
+                </div>
+                {% endif %}
+                {% if activity.humidity is not none %}
+                <div class="stat">
+                    <div class="stat-value" style="font-size:1.1rem">{{ '%.0f' | format(activity.humidity) }}%</div>
+                    <div class="stat-label">Humidity</div>
+                </div>
+                {% endif %}
+                {% if activity.wind_speed is not none %}
+                <div class="stat">
+                    <div class="stat-value" style="font-size:1.1rem">{{ '%.1f' | format(activity.wind_speed) }} m/s</div>
+                    <div class="stat-label">Wind</div>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if activity.description %}
+        <div class="card">
+            <h2>Description</h2>
+            <p>{{ activity.description }}</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <div>
+        {% if track_geojson != "null" %}
+        <div class="map-container" id="map"></div>
+        {% endif %}
+
+        <div class="chart-container">
+            <canvas id="elevationChart" height="150"></canvas>
+        </div>
+        <div class="chart-container">
+            <canvas id="speedChart" height="150"></canvas>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if activity and track_geojson != "null" %}
+<script>
+(function() {
+    const trackData = {{ track_geojson | safe }};
+    const chartData = {{ chart_data | safe }};
+
+    // Map
+    const map = L.map('map');
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 19
+    }).addTo(map);
+
+    const trackLayer = L.geoJSON(trackData, {
+        style: { color: '#fc4c02', weight: 3, opacity: 0.9 }
+    }).addTo(map);
+    map.fitBounds(trackLayer.getBounds(), { padding: [20, 20] });
+
+    // Chart defaults
+    Chart.defaults.color = '#8b8fa3';
+    Chart.defaults.borderColor = '#2a2e3a';
+
+    const chartOpts = {
+        responsive: true,
+        animation: false,
+        plugins: { legend: { display: false } },
+        scales: {
+            x: { ticks: { maxTicksToShow: 10 } },
+            y: { beginAtZero: false }
+        },
+        elements: { point: { radius: 0 }, line: { borderWidth: 1.5 } }
+    };
+
+    // Elevation chart
+    if (chartData.elevations.length > 0) {
+        new Chart(document.getElementById('elevationChart'), {
+            type: 'line',
+            data: {
+                labels: chartData.distances,
+                datasets: [{
+                    label: 'Elevation (m)',
+                    data: chartData.elevations,
+                    borderColor: '#22c55e',
+                    backgroundColor: 'rgba(34, 197, 94, 0.1)',
+                    fill: true
+                }]
+            },
+            options: {
+                ...chartOpts,
+                scales: {
+                    ...chartOpts.scales,
+                    x: { ...chartOpts.scales.x, title: { display: true, text: 'Distance (km)' } },
+                    y: { ...chartOpts.scales.y, title: { display: true, text: 'Elevation (m)' } }
+                }
+            }
+        });
+    }
+
+    // Speed chart
+    if (chartData.speeds.length > 0) {
+        new Chart(document.getElementById('speedChart'), {
+            type: 'line',
+            data: {
+                labels: chartData.distances,
+                datasets: [{
+                    label: 'Speed (km/h)',
+                    data: chartData.speeds,
+                    borderColor: '#3b82f6',
+                    backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                    fill: true
+                }]
+            },
+            options: {
+                ...chartOpts,
+                scales: {
+                    ...chartOpts.scales,
+                    x: { ...chartOpts.scales.x, title: { display: true, text: 'Distance (km)' } },
+                    y: { ...chartOpts.scales.y, title: { display: true, text: 'Speed (km/h)' } }
+                }
+            }
+        });
+    }
+})();
+</script>
+{% endif %}
+{% endblock %}

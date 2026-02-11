@@ -10,5 +10,14 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
 
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      STEFRA_DB_URL: postgresql://stefra:stefra@db:5432/stefra
+    depends_on:
+      - db
+
 volumes:
   pgdata:
