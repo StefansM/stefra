@@ -28,6 +28,10 @@ uv run ruff check src/       # Lint
 uv run mypy src/             # Type check
 ```
 
+## After Implementing Features
+- **Tests**: Ensure new features are covered by tests. For web UI changes, add Playwright screenshot tests in `tests/test_screenshots.py` or feature-specific test files (e.g. `tests/test_privacy.py`). Run the E2E tests with `STEFRA_DB_URL="postgresql://stefra:stefra@localhost:5432/stefra" uv run pytest` and visually inspect the resulting screenshots in `tests/screenshots/` to verify correctness.
+- **Docker**: Rebuild and start the docker stack with `sudo docker compose up -d --build` so it's left running for the user to test.
+
 ## Database Connection
 Default: `postgresql://stefra:stefra@localhost:5432/stefra`
 Override with `STEFRA_DB_URL` environment variable.

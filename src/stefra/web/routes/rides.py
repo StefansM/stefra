@@ -35,6 +35,7 @@ def ride_list(
         {
             "request": request,
             "active_nav": "rides",
+            "privacy_radius": request.state.privacy_radius,
             **data,
             "sort": sort,
             "after": after or "",
@@ -47,21 +48,28 @@ def ride_list(
 
 @router.get("/rides/{activity_id}")
 def ride_detail(request: Request, activity_id: int):
+    privacy_radius = request.state.privacy_radius
     with get_conn() as conn:
         activity = rides_service.get_ride_detail(conn, activity_id)
         if activity is None:
             return templates.TemplateResponse(
                 "rides/detail.html",
-                {"request": request, "active_nav": "rides", "activity": None},
+                {"request": request, "active_nav": "rides", "activity": None,
+                 "privacy_radius": privacy_radius},
                 status_code=404,
             )
-        track_geojson = rides_service.get_ride_track_geojson(conn, activity_id)
-        chart_data = rides_service.get_ride_chart_data(conn, activity_id)
+        track_geojson = rides_service.get_ride_track_geojson(
+            conn, activity_id, privacy_radius=privacy_radius
+        )
+        chart_data = rides_service.get_ride_chart_data(
+            conn, activity_id, privacy_radius=privacy_radius
+        )
     return templates.TemplateResponse(
         "rides/detail.html",
         {
             "request": request,
             "active_nav": "rides",
+            "privacy_radius": privacy_radius,
             "activity": activity,
             "track_geojson": json.dumps(track_geojson) if track_geojson else "null",
             "chart_data": json.dumps(chart_data),

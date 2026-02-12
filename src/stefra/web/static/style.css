@@ -57,6 +57,32 @@ nav {
 .nav-links a:hover { background: var(--bg-hover); color: var(--text); }
 .nav-links a.active { background: var(--bg-hover); color: var(--text); font-weight: 500; }
 
+/* Privacy control */
+.privacy-control {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: auto;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+}
+
+.privacy-control label {
+    white-space: nowrap;
+}
+
+.privacy-control input[type="range"] {
+    width: 100px;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+
+.privacy-value {
+    min-width: 3.5em;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
 /* Layout */
 main {
     max-width: 1200px;

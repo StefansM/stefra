@@ -26,6 +26,7 @@ def summary_range(
         {
             "request": request,
             "active_nav": "summary",
+            "privacy_radius": request.state.privacy_radius,
             "current_year": today.year,
             "twelve_months_ago": twelve_months_ago,
             **data,
@@ -42,7 +43,8 @@ def year_summary(request: Request, year: int | None = None):
         data = summary_service.get_year_summary(conn, year)
     return templates.TemplateResponse(
         "summary/year.html",
-        {"request": request, "active_nav": "summary", **data},
+        {"request": request, "active_nav": "summary",
+         "privacy_radius": request.state.privacy_radius, **data},
     )
 
 
@@ -52,7 +54,8 @@ def month_summary(request: Request, year: int, month: int):
         data = summary_service.get_month_summary(conn, year, month)
     return templates.TemplateResponse(
         "summary/month.html",
-        {"request": request, "active_nav": "summary", **data},
+        {"request": request, "active_nav": "summary",
+         "privacy_radius": request.state.privacy_radius, **data},
     )
 
 
@@ -65,7 +68,8 @@ def calendar_view(request: Request, year: int | None = None):
         data = summary_service.get_calendar_data(conn, year)
     return templates.TemplateResponse(
         "summary/calendar.html",
-        {"request": request, "active_nav": "calendar", **data},
+        {"request": request, "active_nav": "calendar",
+         "privacy_radius": request.state.privacy_radius, **data},
     )
 
 
@@ -75,5 +79,6 @@ def heatmap(request: Request):
         data = summary_service.get_heatmap_data(conn)
     return templates.TemplateResponse(
         "heatmap.html",
-        {"request": request, "active_nav": "heatmap", "heatmap_data": json.dumps(data)},
+        {"request": request, "active_nav": "heatmap",
+         "privacy_radius": request.state.privacy_radius, "heatmap_data": json.dumps(data)},
     )

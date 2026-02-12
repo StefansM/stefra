@@ -5,8 +5,8 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 import psycopg
-from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse
+from fastapi import FastAPI, Form, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from psycopg_pool import ConnectionPool
@@ -64,8 +64,24 @@ def create_app() -> FastAPI:
     app.include_router(similar.router)
     app.include_router(segments.router)
 
+    @app.middleware("http")
+    async def add_privacy_radius(request: Request, call_next):
+        request.state.privacy_radius = int(request.cookies.get("privacy_radius", "0"))
+        response = await call_next(request)
+        return response
+
     @app.get("/", response_class=HTMLResponse)
     def index(request: Request):
-        return templates.TemplateResponse("index.html", {"request": request})
+        return templates.TemplateResponse(
+            "index.html",
+            {"request": request, "privacy_radius": request.state.privacy_radius},
+        )
+
+    @app.post("/set-privacy")
+    def set_privacy(request: Request, radius: int = Form(0)):
+        referer = request.headers.get("referer", "/")
+        response = RedirectResponse(referer, status_code=303)
+        response.set_cookie("privacy_radius", str(radius), max_age=365 * 86400)
+        return response
 
     return app

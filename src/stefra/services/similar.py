@@ -5,6 +5,7 @@ import json
 import psycopg
 
 from stefra import db
+from stefra.services.privacy import trim_geojson
 from stefra.similarity import detect_similar_rides
 
 
@@ -13,7 +14,7 @@ def list_groups(conn: psycopg.Connection) -> list[dict]:
 
 
 def get_group_detail(
-    conn: psycopg.Connection, group_id: int, sort: str = "date"
+    conn: psycopg.Connection, group_id: int, sort: str = "date", privacy_radius: int = 0
 ) -> dict | None:
     members = db.get_ride_group_members(conn, group_id, sort=sort)
     if not members:
@@ -35,6 +36,8 @@ def get_group_detail(
                 "properties": {"id": t["id"], "name": t["name"]},
             })
     geojson_collection = {"type": "FeatureCollection", "features": features}
+    if privacy_radius > 0:
+        trim_geojson(geojson_collection, privacy_radius)
 
     return {
         "group": group_info,

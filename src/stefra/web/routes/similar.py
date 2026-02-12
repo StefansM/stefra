@@ -16,7 +16,8 @@ def group_list(request: Request):
         groups = similar_service.list_groups(conn)
     return templates.TemplateResponse(
         "similar/list.html",
-        {"request": request, "active_nav": "similar", "groups": groups},
+        {"request": request, "active_nav": "similar", "groups": groups,
+         "privacy_radius": request.state.privacy_radius},
     )
 
 
@@ -27,12 +28,16 @@ def group_detail(
     sort: str = Query("date"),
     metric: str = Query("speed"),
 ):
+    privacy_radius = request.state.privacy_radius
     with get_conn() as conn:
-        data = similar_service.get_group_detail(conn, group_id, sort=sort)
+        data = similar_service.get_group_detail(
+            conn, group_id, sort=sort, privacy_radius=privacy_radius
+        )
         if data is None:
             return templates.TemplateResponse(
                 "similar/detail.html",
-                {"request": request, "active_nav": "similar", "group": None},
+                {"request": request, "active_nav": "similar", "group": None,
+                 "privacy_radius": privacy_radius},
                 status_code=404,
             )
         trend = similar_service.get_group_trend(conn, group_id, metric=metric)
@@ -41,6 +46,7 @@ def group_detail(
         {
             "request": request,
             "active_nav": "similar",
+            "privacy_radius": privacy_radius,
             **data,
             "tracks_geojson": json.dumps(data["tracks_geojson"]),
             "trend_data": json.dumps(trend),
