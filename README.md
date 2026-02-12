@@ -13,6 +13,7 @@ Stores tracks in PostGIS for spatial queries, with both a CLI and a web UI.
 - Ride calendar showing activity frequency
 - Geographic heatmap of all rides
 - Privacy radius slider to hide start/end points when sharing screenshots
+- Correlation scatter plots of binned ride data (gradient vs speed, etc.) with Pearson r
 - Both a terminal CLI (Rich tables, plotext charts) and a web UI (FastAPI, Leaflet maps, Chart.js)
 
 ## Web UI
@@ -46,6 +47,10 @@ The web interface runs on FastAPI with server-side rendered Jinja2 templates, Le
 **Segment detail** — effort tracks overlaid on map with PR table:
 
 ![Segment detail](docs/screenshots/segment_detail.png)
+
+**Correlations** — scatter plots of binned ride time series (e.g. gradient vs speed):
+
+![Correlations](docs/screenshots/correlations_scatter.png)
 
 ## Getting Started
 
@@ -123,6 +128,18 @@ uv run stefra segments create "My Climb" \
     --start-lat 51.4 --start-lon -0.2 \
     --end-lat 51.5 --end-lon -0.1       # Create a custom segment
 ```
+
+### Correlations
+
+```bash
+uv run stefra correlations backfill   # Compute 1-minute bins for all rides
+```
+
+The backfill command computes per-minute binned time series (avg speed,
+elevation delta, gradient, distance from start) for any rides that don't have
+bins yet. Bins are also computed automatically during `stefra import`. The web
+UI at `/correlations` lets you plot any two series against each other as a
+scatter chart.
 
 ## How Similarity Detection Works
 

@@ -57,6 +57,7 @@
                     {% if activity.calories %}<tr><td class="dim">Calories</td><td>{{ activity.calories | int }}</td></tr>{% endif %}
                     {% if activity.bike_name %}<tr><td class="dim">Bike</td><td>{{ activity.bike_name }}</td></tr>{% endif %}
                     <tr><td class="dim">Commute</td><td>{{ 'Yes' if activity.commute else 'No' }}</td></tr>
+                    <tr><td class="dim">Correlations</td><td><a href="/correlations?ride={{ activity.id }}">View</a></td></tr>
                 </tbody>
             </table>
         </div>

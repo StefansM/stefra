@@ -35,7 +35,7 @@ def _set_viewport(page: Page):
 def test_index(page: Page, base_url: str, screenshot_dir):
     page.goto(base_url)
     expect(page.locator("h1")).to_contain_text("Stefra")
-    expect(page.locator(".nav-links a")).to_have_count(6)
+    expect(page.locator(".nav-links a")).to_have_count(7)
     expect(page.locator(".hero-links a")).to_have_count(3)
     page.screenshot(path=str(screenshot_dir / "index.png"), full_page=True)
 
@@ -190,3 +190,26 @@ def test_segment_detail(page: Page, base_url: str, screenshot_dir):
         pass
     page.wait_for_timeout(2000)
     page.screenshot(path=str(screenshot_dir / "segment_detail.png"), full_page=True)
+
+
+# ---------------------------------------------------------------------------
+# Correlations
+# ---------------------------------------------------------------------------
+
+def test_correlations_empty(page: Page, base_url: str, screenshot_dir):
+    page.goto(f"{base_url}/correlations")
+    expect(page.locator("h1")).to_contain_text("Correlations")
+    expect(page.locator("select#x")).to_be_visible()
+    expect(page.locator("select#y")).to_be_visible()
+    page.screenshot(path=str(screenshot_dir / "correlations_empty.png"), full_page=True)
+
+
+def test_correlations_scatter(page: Page, base_url: str, screenshot_dir):
+    page.goto(f"{base_url}/correlations?x=gradient&y=avg_speed")
+    expect(page.locator("h1")).to_contain_text("Correlations")
+    # Stats card should be visible
+    expect(page.locator(".stat-value").first).to_be_visible()
+    # Chart should render
+    expect(page.locator("#scatterChart")).to_be_visible()
+    page.wait_for_timeout(2000)
+    page.screenshot(path=str(screenshot_dir / "correlations_scatter.png"), full_page=True)

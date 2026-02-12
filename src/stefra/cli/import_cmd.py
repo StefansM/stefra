@@ -18,6 +18,71 @@ logger = logging.getLogger(__name__)
 STRAVA_DATE_FORMAT = "%b %d, %Y, %I:%M:%S %p"
 
 
+def _compute_and_insert_bins(conn, activity_id: int, points: list[tuple]) -> None:
+    """Compute 1-minute binned time series and insert into activity_bins.
+
+    Each point tuple: (seq, time, lat, lon, ele_gps, ele_dem, delta_m, delta_t, speed)
+    """
+    if len(points) < 2:
+        return
+
+    start_time = points[0][1]  # time field
+
+    # Group points by minute
+    bins: dict[int, list[tuple]] = {}
+    for p in points:
+        t = p[1]
+        diff = (t - start_time).total_seconds()
+        minute = int(diff // 60)
+        bins.setdefault(minute, []).append(p)
+
+    rows: list[tuple[int, str, float]] = []
+    cum_distance = 0.0
+    prev_cum = 0.0
+
+    # We need cumulative distance up to each bin, so pre-compute
+    cum_distances: dict[int, float] = {}
+    running = 0.0
+    for p in points:
+        running += p[6]  # delta_m
+        t = p[1]
+        diff = (t - start_time).total_seconds()
+        minute = int(diff // 60)
+        cum_distances[minute] = running  # last point in bin wins
+
+    for minute in sorted(bins.keys()):
+        bin_points = bins[minute]
+
+        # avg_speed: mean of point speeds, convert m/s -> km/h
+        speeds = [p[8] for p in bin_points]  # speed field
+        avg_speed = sum(speeds) / len(speeds) * 3.6
+        rows.append((minute, "avg_speed", round(avg_speed, 2)))
+
+        # elevation_delta: last - first elevation in bin (prefer DEM)
+        def _elev(p):
+            return p[5] if p[5] is not None else (p[4] or 0)  # ele_dem or ele_gps
+
+        first_elev = _elev(bin_points[0])
+        last_elev = _elev(bin_points[-1])
+        elev_delta = last_elev - first_elev
+        rows.append((minute, "elevation_delta", round(elev_delta, 2)))
+
+        # gradient: elevation_delta / horizontal_distance * 100
+        horiz_dist = sum(p[6] for p in bin_points)  # delta_m
+        if horiz_dist >= 1.0:
+            gradient = elev_delta / horiz_dist * 100
+        else:
+            gradient = 0.0
+        rows.append((minute, "gradient", round(gradient, 2)))
+
+        # distance_from_start: cumulative distance at end of bin, in km
+        dist_km = cum_distances.get(minute, 0.0) / 1000
+        rows.append((minute, "distance_from_start", round(dist_km, 2)))
+
+    if rows:
+        db.insert_activity_bins(conn, activity_id, rows)
+
+
 def _safe_int(val) -> int | None:
     if val is None or (isinstance(val, float) and (val != val)):  # NaN check
         return None
@@ -245,6 +310,7 @@ def _import_activities(
 
                 try:
                     db.insert_activity_points(conn, activity_id, points)
+                    _compute_and_insert_bins(conn, activity_id, points)
                 except Exception as e:
                     logger.debug("Failed to insert points for %s: %s", name, e)
 

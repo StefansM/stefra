@@ -2,6 +2,7 @@ import os
 
 import click
 
+from stefra.cli.correlations import correlations
 from stefra.cli.import_cmd import import_cmd
 from stefra.cli.rides import rides
 from stefra.cli.segments import segments
@@ -27,5 +28,6 @@ main.add_command(rides)
 main.add_command(similar)
 main.add_command(segments)
 main.add_command(summary)
+main.add_command(correlations)
 main.add_command(calendar_cmd, "calendar")
 main.add_command(heatmap_cmd, "heatmap")

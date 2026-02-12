@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+{% block title %}Correlations{% if ride_name %} - {{ ride_name }}{% endif %} - Stefra{% endblock %}
+{% block content %}
+{% if ride_id %}
+<h1>Correlations</h1>
+<p style="color: var(--text-dim); margin-bottom: 1rem;">
+    <a href="/rides/{{ ride_id }}">{{ ride_name or "Ride #{}".format(ride_id) }}</a>
+</p>
+
+<form class="filters" method="get" action="/correlations">
+    <input type="hidden" name="ride" value="{{ ride_id }}">
+    <div>
+        <label for="x">X Axis</label>
+        <select name="x" id="x" required>
+            <option value="">Select...</option>
+            {% for s in series_options %}
+            <option value="{{ s.name }}" {% if x == s.name %}selected{% endif %}>{{ s.label }} ({{ s.unit }})</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div>
+        <label for="y">Y Axis</label>
+        <select name="y" id="y" required>
+            <option value="">Select...</option>
+            {% for s in series_options %}
+            <option value="{{ s.name }}" {% if y == s.name %}selected{% endif %}>{{ s.label }} ({{ s.unit }})</option>
+            {% endfor %}
+        </select>
+    </div>
+    <button type="submit" class="btn">Plot</button>
+</form>
+{% else %}
+<h1>Correlations</h1>
+
+<form class="filters" method="get" action="/correlations">
+    <div>
+        <label for="x">X Axis</label>
+        <select name="x" id="x" required>
+            <option value="">Select...</option>
+            {% for s in series_options %}
+            <option value="{{ s.name }}" {% if x == s.name %}selected{% endif %}>{{ s.label }} ({{ s.unit }})</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div>
+        <label for="y">Y Axis</label>
+        <select name="y" id="y" required>
+            <option value="">Select...</option>
+            {% for s in series_options %}
+            <option value="{{ s.name }}" {% if y == s.name %}selected{% endif %}>{{ s.label }} ({{ s.unit }})</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div>
+        <label for="after">After</label>
+        <input type="date" name="after" id="after" value="{{ after }}">
+    </div>
+    <div>
+        <label for="before">Before</label>
+        <input type="date" name="before" id="before" value="{{ before }}">
+    </div>
+    <div>
+        <label for="name">Name</label>
+        <input type="text" name="name" id="name" value="{{ name_filter }}" placeholder="Search...">
+    </div>
+    <div>
+        <label for="bike">Bike</label>
+        <input type="text" name="bike" id="bike" value="{{ bike_filter }}" placeholder="Bike name...">
+    </div>
+    <button type="submit" class="btn">Plot</button>
+</form>
+{% endif %}
+
+{% if stats %}
+<div class="card">
+    <div class="stats-grid">
+        <div class="stat">
+            <div class="stat-value">{{ "{:,}".format(stats.n) }}</div>
+            <div class="stat-label">Data Points</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value">{{ stats.ride_count }}</div>
+            <div class="stat-label">Rides</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value">{% if stats.r is not none %}{{ stats.r }}{% else %}-{% endif %}</div>
+            <div class="stat-label">Pearson r</div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% if scatter %}
+<div class="card">
+    <div class="chart-container" style="position: relative; height: 500px;">
+        <canvas id="scatterChart"></canvas>
+    </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if scatter %}
+<script>
+(function() {
+    const chartData = {{ chart_json | safe }};
+    const xLabel = "{{ x_series.label }} ({{ x_series.unit }})";
+    const yLabel = "{{ y_series.label }} ({{ y_series.unit }})";
+    const xUnit = "{{ x_series.unit }}";
+    const yUnit = "{{ y_series.unit }}";
+    const rideCount = {{ stats.ride_count }};
+
+    Chart.defaults.color = '#8b8fa3';
+    Chart.defaults.borderColor = '#2a2e3a';
+
+    new Chart(document.getElementById('scatterChart'), {
+        type: 'scatter',
+        data: chartData,
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            plugins: {
+                legend: {
+                    display: rideCount <= 10,
+                    position: 'top',
+                    labels: { boxWidth: 12, padding: 8 }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(ctx) {
+                            const ds = ctx.dataset.label || '';
+                            const xv = ctx.parsed.x;
+                            const yv = ctx.parsed.y;
+                            return ds + ': (' + xv + ' ' + xUnit + ', ' + yv + ' ' + yUnit + ')';
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    title: { display: true, text: xLabel },
+                    grid: { color: '#2a2e3a' }
+                },
+                y: {
+                    title: { display: true, text: yLabel },
+                    grid: { color: '#2a2e3a' }
+                }
+            }
+        }
+    });
+})();
+</script>
+{% endif %}
+{% endblock %}

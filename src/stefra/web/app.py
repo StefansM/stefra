@@ -57,12 +57,13 @@ def create_app() -> FastAPI:
 
     app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
-    from stefra.web.routes import rides, segments, similar, summary
+    from stefra.web.routes import correlations, rides, segments, similar, summary
 
     app.include_router(rides.router)
     app.include_router(summary.router)
     app.include_router(similar.router)
     app.include_router(segments.router)
+    app.include_router(correlations.router)
 
     @app.middleware("http")
     async def add_privacy_radius(request: Request, call_next):

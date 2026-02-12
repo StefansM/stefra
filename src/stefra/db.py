@@ -107,7 +107,29 @@ CREATE TABLE IF NOT EXISTS segments (
     corridor_width DOUBLE PRECISION DEFAULT 50,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+CREATE TABLE IF NOT EXISTS time_series_catalog (
+    name TEXT PRIMARY KEY,
+    label TEXT NOT NULL,
+    unit TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS activity_bins (
+    activity_id INTEGER REFERENCES activities(id) ON DELETE CASCADE,
+    minute INTEGER NOT NULL,
+    series TEXT NOT NULL REFERENCES time_series_catalog(name),
+    value DOUBLE PRECISION NOT NULL,
+    PRIMARY KEY (activity_id, minute, series)
+);
+CREATE INDEX IF NOT EXISTS activity_bins_series ON activity_bins(series);
 """
+
+SEED_SERIES = [
+    ("avg_speed", "Avg Speed", "km/h"),
+    ("elevation_delta", "Elevation Delta", "m"),
+    ("gradient", "Gradient", "%"),
+    ("distance_from_start", "Distance from Start", "km"),
+]
 
 
 def get_db_url() -> str:
@@ -120,6 +142,12 @@ def get_connection() -> psycopg.Connection:
 
 def init_schema(conn: psycopg.Connection) -> None:
     conn.execute(INIT_SCHEMA)
+    for name, label, unit in SEED_SERIES:
+        conn.execute(
+            "INSERT INTO time_series_catalog (name, label, unit) VALUES (%s, %s, %s) "
+            "ON CONFLICT DO NOTHING",
+            (name, label, unit),
+        )
     conn.commit()
 
 
@@ -909,3 +937,93 @@ def find_similar_pairs(
         (start_radius, end_radius, buffer_deg, buffer_deg, threshold),
     )
     return [(row[0], row[1], float(row[2])) for row in cur.fetchall()]
+
+
+# --- Time series / correlations ---
+
+
+def list_series(conn: psycopg.Connection) -> list[dict]:
+    """Return all series from the catalog."""
+    cur = conn.execute("SELECT name, label, unit FROM time_series_catalog ORDER BY label")
+    columns = _columns(cur)
+    return [dict(zip(columns, row)) for row in cur.fetchall()]
+
+
+def insert_activity_bins(
+    conn: psycopg.Connection,
+    activity_id: int,
+    rows: list[tuple[int, str, float]],
+) -> None:
+    """Bulk insert bin rows. Each tuple: (minute, series, value)."""
+    with conn.cursor().copy(
+        "COPY activity_bins (activity_id, minute, series, value) FROM STDIN"
+    ) as copy:
+        for minute, series, value in rows:
+            copy.write_row((activity_id, minute, series, value))
+
+
+def get_activities_without_bins(conn: psycopg.Connection) -> list[dict]:
+    """Find activities that have points but no bins yet."""
+    cur = conn.execute(
+        """
+        SELECT DISTINCT ap.activity_id AS id, a.name
+        FROM activity_points ap
+        JOIN activities a ON ap.activity_id = a.id
+        LEFT JOIN activity_bins ab ON ap.activity_id = ab.activity_id
+        WHERE ab.activity_id IS NULL
+        ORDER BY ap.activity_id
+        """
+    )
+    columns = _columns(cur)
+    return [dict(zip(columns, row)) for row in cur.fetchall()]
+
+
+def get_correlation_data(
+    conn: psycopg.Connection,
+    x_series: str,
+    y_series: str,
+    *,
+    after: str | None = None,
+    before: str | None = None,
+    name: str | None = None,
+    bike: str | None = None,
+    ride: int | None = None,
+) -> list[dict]:
+    """Get paired x/y bin values for scatter plots."""
+    conditions = ["bx.series = %s", "by.series = %s"]
+    params: list[Any] = [x_series, y_series]
+
+    if after:
+        conditions.append("a.started_at >= %s")
+        params.append(after)
+    if before:
+        conditions.append("a.started_at < (%s::date + 1)")
+        params.append(before)
+    if name:
+        conditions.append("a.name ILIKE %s")
+        params.append(f"%{name}%")
+    if bike:
+        conditions.append("b.name ILIKE %s")
+        params.append(f"%{bike}%")
+    if ride is not None:
+        conditions.append("a.id = %s")
+        params.append(ride)
+
+    where = "WHERE " + " AND ".join(conditions)
+
+    cur = conn.execute(
+        f"""
+        SELECT bx.value AS x, by.value AS y,
+               a.id AS activity_id, a.name AS activity_name, bx.minute
+        FROM activity_bins bx
+        JOIN activity_bins by
+             ON bx.activity_id = by.activity_id AND bx.minute = by.minute
+        JOIN activities a ON bx.activity_id = a.id
+        LEFT JOIN bikes b ON a.bike_id = b.id
+        {where}
+        ORDER BY a.id, bx.minute
+        """,
+        params,
+    )
+    columns = _columns(cur)
+    return [dict(zip(columns, row)) for row in cur.fetchall()]

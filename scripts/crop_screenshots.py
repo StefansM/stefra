@@ -28,6 +28,7 @@ CROPS = [
     ("heatmap.png", "heatmap.png", None),
     ("privacy_similar_1000m.png", "similar_detail.png", 900),
     ("privacy_segment_1000m.png", "segment_detail.png", 900),
+    ("correlations_scatter.png", "correlations_scatter.png", None),
 ]
 
 
