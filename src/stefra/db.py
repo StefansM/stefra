@@ -129,6 +129,12 @@ SEED_SERIES = [
     ("elevation_delta", "Elevation Delta", "m"),
     ("gradient", "Gradient", "%"),
     ("distance_from_start", "Distance from Start", "km"),
+    ("temperature", "Temperature", "°C"),
+    ("apparent_temperature", "Apparent Temp", "°C"),
+    ("humidity", "Humidity", "%"),
+    ("precipitation", "Precipitation", "mm"),
+    ("wind_speed", "Wind Speed", "km/h"),
+    ("cloud_cover", "Cloud Cover", "%"),
 ]
 
 
@@ -976,6 +982,53 @@ def get_activities_without_bins(conn: psycopg.Connection) -> list[dict]:
     )
     columns = _columns(cur)
     return [dict(zip(columns, row)) for row in cur.fetchall()]
+
+
+def get_activities_without_weather_bins(conn: psycopg.Connection) -> list[dict]:
+    """Find activities that have regular bins but no weather bins yet."""
+    cur = conn.execute(
+        """
+        SELECT DISTINCT ab.activity_id AS id, a.name, a.started_at
+        FROM activity_bins ab
+        JOIN activities a ON ab.activity_id = a.id
+        WHERE ab.series = 'avg_speed'
+          AND NOT EXISTS (
+            SELECT 1 FROM activity_bins ab2
+            WHERE ab2.activity_id = ab.activity_id AND ab2.series = 'temperature'
+          )
+        ORDER BY ab.activity_id
+        """
+    )
+    columns = _columns(cur)
+    return [dict(zip(columns, row)) for row in cur.fetchall()]
+
+
+def get_activity_start_point(
+    conn: psycopg.Connection, activity_id: int
+) -> tuple[float, float] | None:
+    """Return (latitude, longitude) of the first GPS point for an activity."""
+    row = conn.execute(
+        "SELECT latitude, longitude FROM activity_points "
+        "WHERE activity_id = %s ORDER BY seq LIMIT 1",
+        (activity_id,),
+    ).fetchone()
+    if row is None:
+        return None
+    return (float(row[0]), float(row[1]))
+
+
+def get_activity_minute_range(
+    conn: psycopg.Connection, activity_id: int
+) -> tuple[int, int] | None:
+    """Return (min_minute, max_minute) from existing bins for an activity."""
+    row = conn.execute(
+        "SELECT MIN(minute), MAX(minute) FROM activity_bins "
+        "WHERE activity_id = %s AND series = 'avg_speed'",
+        (activity_id,),
+    ).fetchone()
+    if row is None or row[0] is None:
+        return None
+    return (int(row[0]), int(row[1]))
 
 
 def get_correlation_data(
